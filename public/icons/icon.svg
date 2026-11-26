@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1c1c1e"/>
+      <stop offset="100%" stop-color="#000000"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3a3a3c"/>
+      <stop offset="100%" stop-color="#1c1c1e"/>
+    </linearGradient>
+    <radialGradient id="pad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2c2c2e"/>
+      <stop offset="100%" stop-color="#18181a"/>
+    </radialGradient>
+  </defs>
+  
+  <!-- App Background (Rounded Squircle) -->
+  <rect width="512" height="512" rx="115" fill="url(#bg)"/>
+  
+  <!-- Outer Rim / Subtle Glow -->
+  <rect x="6" y="6" width="500" height="500" rx="110" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+  
+  <!-- Remote Chassis -->
+  <rect x="136" y="48" width="240" height="416" rx="44" fill="url(#metal)" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+  
+  <!-- Touch Clickpad -->
+  <circle cx="256" cy="168" r="76" fill="url(#pad)" stroke="rgba(255,255,255,0.08)" stroke-width="2"/>
+  <!-- Center Button -->
+  <circle cx="256" cy="168" r="32" fill="#2c2c2e" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+  
+  <!-- Power Accent Indicator -->
+  <circle cx="340" cy="80" r="5" fill="#0a84ff"/>
+  
+  <!-- Buttons Row -->
+  <circle cx="200" cy="284" r="22" fill="#2c2c2e" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+  <circle cx="312" cy="284" r="22" fill="#2c2c2e" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+  
+  <!-- Volume Pill -->
+  <rect x="290" y="326" width="44" height="88" rx="22" fill="#2c2c2e" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+  <text x="312" y="354" font-family="-apple-system, sans-serif" font-size="18" font-weight="600" fill="#8e8e93" text-anchor="middle">+</text>
+  <text x="312" y="394" font-family="-apple-system, sans-serif" font-size="18" font-weight="600" fill="#8e8e93" text-anchor="middle">−</text>
+  
+  <!-- Back Button Pill -->
+  <rect x="178" y="326" width="44" height="44" rx="22" fill="#2c2c2e" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+  <polyline points="204 340 196 348 204 356" fill="none" stroke="#8e8e93" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

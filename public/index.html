@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <title>Samsung TV Remote</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tvos-microinteractions.css">
+</head>
+<body>
+
+  <!-- NOTIFICATION TOAST CONTAINER -->
+  <div id="apple-notification-container"></div>
+
+  <!-- STARTUP NO-IP POPUP MODAL (Blocks background scrolling) -->
+  <div id="startupIpModal" class="modal-overlay">
+    <div class="modal-glass-card modal-spring-in">
+      <div class="modal-icon-header">
+        <div class="modal-app-badge">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+            <polyline points="17 2 12 7 7 2"></polyline>
+          </svg>
+        </div>
+        <h2 class="modal-title">Connect Samsung TV</h2>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-input-group">
+          <label for="startupIpInput" class="modal-label">TV IP Address</label>
+          <div class="input-with-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+              <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+              <line x1="12" y1="20" x2="12.01" y2="20"></line>
+            </svg>
+            <input type="text" id="startupIpInput" class="apple-input" placeholder="192.168.1.50" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btnStartupRunSkipper" class="btn-primary-skipper">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <span class="skipper-label">Start Setup Skipper</span>
+          </button>
+
+          <button id="btnStartupSaveConnect" class="btn-primary-apple">
+            Connect
+          </button>
+
+          <button id="btnStartupScan" class="btn-secondary-apple">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <span>Scan Network</span>
+          </button>
+        </div>
+
+        <div id="startupScanResults" class="modal-scan-results" style="display:none;">
+          <div class="scan-mini-header">Discovered Devices</div>
+          <div id="startupScanList" class="scan-mini-list"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btnStartupDismiss" class="btn-text-dim">Set Up Later</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="app-shell">
+
+    <!-- TOP STATUS BAR: Active IP, WS Badge, SOAP Badge, Power -->
+    <header class="top-bar">
+      <div id="connectionPill" class="connection-pill" title="Configure IP">
+        <span id="targetIpText" class="ip-address-text">Connect TV</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </div>
+
+      <div class="top-status-group">
+        <div id="badgeWs" class="status-badge" title="WebSocket (Port 8002)">
+          <span id="dotWs" class="badge-dot disconnected"></span>
+          <span class="badge-label">WS</span>
+        </div>
+
+        <div id="badgeSoap" class="status-badge" title="UPnP SOAP (Port 9197)">
+          <span id="dotSoap" class="badge-dot checking"></span>
+          <span class="badge-label">SOAP</span>
+        </div>
+
+        <button id="btnPower" class="btn-circle power" title="Power" data-key="KEY_POWER">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+            <line x1="12" y1="2" x2="12" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: REMOTE TAB -->
+    <main id="tab-remote" class="app-tab-panel active">
+
+      <div class="remote-top-row">
+        <button class="btn-action" data-key="KEY_RETURN" title="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 14 4 9 9 4"></polyline>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+          <span>Back</span>
+        </button>
+
+        <button class="btn-action" data-key="KEY_HOME" title="Home">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Home</span>
+        </button>
+
+        <button class="btn-action" data-key="KEY_MENU" title="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <button class="btn-action" data-key="KEY_SOURCE" title="Source">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Source</span>
+        </button>
+      </div>
+
+      <!-- CIRCULAR D-PAD CLICKPAD -->
+      <div class="clickpad-wrapper">
+        <div id="touchClickpad" class="clickpad">
+          <div class="clickpad-arrow up" data-key="KEY_UP" data-repeat="true" title="Up">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+          </div>
+          <div class="clickpad-arrow left" data-key="KEY_LEFT" data-repeat="true" title="Left">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </div>
+          <div class="clickpad-arrow right" data-key="KEY_RIGHT" data-repeat="true" title="Right">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+          <div class="clickpad-arrow down" data-key="KEY_DOWN" data-repeat="true" title="Down">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </div>
+
+          <button id="clickpadCenter" class="clickpad-center" data-key="KEY_ENTER" title="OK">OK</button>
+        </div>
+      </div>
+
+      <!-- ROCKERS & CENTER UTILITY SECTION -->
+      <div class="rockers-utility-row">
+        <div class="rocker-pill-vertical" title="Volume">
+          <button class="rocker-pill-btn up" id="btnRockerVolUp" data-step="2" data-repeat="true" aria-label="Volume Up">+</button>
+          <span class="rocker-pill-label">VOL</span>
+          <button class="rocker-pill-btn down" id="btnRockerVolDown" data-step="-2" data-repeat="true" aria-label="Volume Down">−</button>
+        </div>
+
+        <div class="utility-center-column">
+          <button id="btnToggleMute" class="btn-utility-capsule" title="Mute">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="1" y1="1" x2="23" y2="23"></line>
+              <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
+              <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+            </svg>
+            <span id="muteBtnLabel">Mute</span>
+          </button>
+
+          <button class="btn-utility-capsule" data-key="KEY_GUIDE" title="Guide">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              <line x1="7" y1="8" x2="17" y2="8"></line>
+              <line x1="7" y1="12" x2="17" y2="12"></line>
+              <line x1="7" y1="16" x2="13" y2="16"></line>
+            </svg>
+            <span>Guide</span>
+          </button>
+
+          <button class="btn-utility-capsule" data-key="KEY_INFO" title="Info">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>Info</span>
+          </button>
+        </div>
+
+        <div class="rocker-pill-vertical" title="Channel">
+          <button class="rocker-pill-btn up" data-key="KEY_CHUP" data-repeat="true" aria-label="Next Channel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+          </button>
+          <span class="rocker-pill-label">CH</span>
+          <button class="rocker-pill-btn down" data-key="KEY_CHDOWN" data-repeat="true" aria-label="Previous Channel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- STREAMING APPS -->
+      <div class="glass-section-card">
+        <div class="card-subtitle">Streaming Apps</div>
+        <div class="streaming-grid">
+          <button class="btn-streaming youtube" data-key="KEY_YOUTUBE" title="YouTube">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#ff0000">
+              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+            <span>YouTube</span>
+          </button>
+
+          <button class="btn-streaming prime" data-key="KEY_PRIME" title="Prime Video">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#00a8e1">
+              <path d="M18.8 17.5c-4.8 2.5-10.2 2.5-15-.2-.2-.1-.4.1-.2.3 4.2 3.2 10.3 3.4 15.4.1.3-.2.1-.4-.2-.2zm1.6-1.5c-.3-.4-1.9-.2-2.6-.1-.2 0-.2-.2 0-.3 1.2-.8 3.1-.6 3.4-.2.3.4-.1 2.3-1.3 3.2-.2.1-.3 0-.3-.2.2-.7.9-2.1.8-2.4zM13 5.5v5.8c0 1.2-.6 2-1.7 2-.9 0-1.4-.6-1.4-1.8V5.5h-2.1v6.3c0 2 1.1 3.2 2.9 3.2 1.4 0 2.3-.7 2.7-1.6v1.4h2V5.5H13z"/>
+            </svg>
+            <span>Prime</span>
+          </button>
+
+          <button class="btn-streaming netflix" data-key="KEY_NETFLIX" title="Netflix">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#e50914">
+              <path d="M5.398 0v24L9.84 15.57 14.28 24V0H9.84v8.43L5.398 0z"/>
+            </svg>
+            <span>Netflix</span>
+          </button>
+
+          <button class="btn-streaming disney" data-key="KEY_DISNEY" title="Disney+">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#113ccf">
+              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.5h-2v-5H9V9.5h4z"/>
+            </svg>
+            <span>Disney+</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- COLOR BUTTONS -->
+      <div class="glass-section-card">
+        <div class="card-subtitle">Color Buttons</div>
+        <div class="color-buttons-row">
+          <button class="btn-color red" data-key="KEY_RED" title="Red">
+            <span>Red</span>
+          </button>
+          <button class="btn-color green" data-key="KEY_GREEN" title="Green">
+            <span>Green</span>
+          </button>
+          <button class="btn-color yellow" data-key="KEY_YELLOW" title="Yellow">
+            <span>Yellow</span>
+          </button>
+          <button class="btn-color blue" data-key="KEY_CYAN" title="Blue">
+            <span>Blue</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VOLUME CONTROL -->
+      <div class="glass-section-card volume-card">
+        <div class="volume-header">
+          <span class="card-subtitle" style="margin-bottom:0;">Volume</span>
+          <span id="volumeValueDisplay" class="volume-value-pill">--%</span>
+        </div>
+
+        <div class="volume-controls-row">
+          <button id="btnVolStepDown" class="btn-step-volume" data-step="-2" data-repeat="true" aria-label="Volume Down">−</button>
+          <div class="volume-slider-track">
+            <input type="range" id="volumeSlider" class="apple-slider" min="0" max="100" value="20" step="1">
+          </div>
+          <button id="btnVolStepUp" class="btn-step-volume" data-step="2" data-repeat="true" aria-label="Volume Up">+</button>
+        </div>
+
+        <div class="volume-presets-capsules">
+          <button class="btn-capsule" data-preset="0">0%</button>
+          <button class="btn-capsule" data-preset="15">15%</button>
+          <button class="btn-capsule" data-preset="30">30%</button>
+          <button class="btn-capsule" data-preset="50">50%</button>
+          <button class="btn-capsule" data-preset="75">75%</button>
+        </div>
+      </div>
+
+      <!-- MEDIA PLAYBACK & COLLAPSIBLE NUMPAD -->
+      <div class="glass-section-card">
+        <div class="media-playback-row">
+          <button class="btn-media" data-key="KEY_REWIND" title="Rewind">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 19 2 12 11 5 11 19"></polygon><polygon points="22 19 13 12 22 5 22 19"></polygon></svg>
+          </button>
+          <button class="btn-media play" data-key="KEY_PLAY_BACK" title="Play / Pause">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          </button>
+          <button class="btn-media" data-key="KEY_FF" title="Fast Forward">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 19 22 12 13 5 13 19"></polygon><polygon points="2 19 11 12 2 5 2 19"></polygon></svg>
+          </button>
+        </div>
+
+        <button id="btnToggleNumpad" class="collapsible-trigger">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            <span>Numpad</span>
+          </div>
+          <svg id="numpadChevron" class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+
+        <div id="numpadCollapsible" class="collapsible-content">
+          <div class="numpad-grid">
+            <button class="btn-num" data-key="KEY_1">1</button>
+            <button class="btn-num" data-key="KEY_2">2</button>
+            <button class="btn-num" data-key="KEY_3">3</button>
+            <button class="btn-num" data-key="KEY_4">4</button>
+            <button class="btn-num" data-key="KEY_5">5</button>
+            <button class="btn-num" data-key="KEY_6">6</button>
+            <button class="btn-num" data-key="KEY_7">7</button>
+            <button class="btn-num" data-key="KEY_8">8</button>
+            <button class="btn-num" data-key="KEY_9">9</button>
+            <button class="btn-num btn-num-label" data-key="KEY_TOOLS">Option</button>
+            <button class="btn-num" data-key="KEY_0">0</button>
+            <button class="btn-num btn-num-label" data-key="KEY_PRECH">Pre-CH</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- VIEW 2: MACROS TAB -->
+    <div id="tab-macros" class="app-tab-panel">
+
+      <div class="scene-hero-card">
+        <div class="scene-hero-header">
+          <div class="scene-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <span>Samsung Setup Skipper</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button id="btnRunHeroMacro" class="btn-scene-trigger">Start</button>
+            <button id="btnPauseHeroMacro" class="btn-capsule" style="display:none;">Pause</button>
+            <button id="btnStopHeroMacro" class="btn-capsule danger" style="display:none;">Stop</button>
+          </div>
+        </div>
+
+        <div id="sceneProgressBar" class="scene-progress-bar">
+          <div id="sceneProgressFill" class="scene-progress-fill"></div>
+        </div>
+
+        <div class="scene-status-row">
+          <span id="sceneStepLabel">Setup Wizard</span>
+          <span id="sceneCountdownLabel">Ready</span>
+        </div>
+      </div>
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Macros</div>
+        <div id="macrosGrid" class="macros-grid"></div>
+      </div>
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Live Recording</div>
+        <div class="recorder-actions-row">
+          <button id="btnStartRecording" class="btn-record">
+            <span class="rec-dot"></span>
+            <span id="recBtnLabel">Start Recording</span>
+          </button>
+          <div id="recordingStatusBadge" class="rec-status-indicator" style="display:none;">
+            <span class="recording-blink"></span>
+            <span id="recordedCountLabel">0 steps</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Macro Editor</div>
+
+        <div class="editor-select-row">
+          <select id="editorMacroSelect" class="apple-select"></select>
+          <button id="btnEditorNewMacro" class="btn-secondary-apple" title="New Macro">New</button>
+        </div>
+
+        <div id="editorStepsList" class="macro-steps-list"></div>
+
+        <div class="add-step-container">
+          <div class="add-step-fields">
+            <select id="newStepType" class="apple-select" style="max-width: 112px;">
+              <option value="key">Key</option>
+              <option value="wait">Wait (ms)</option>
+              <option value="volume">Volume</option>
+              <option value="mute">Mute</option>
+            </select>
+            <input type="text" id="newStepVal" class="apple-input" placeholder="KEY_ENTER / 800" style="flex:1;">
+          </div>
+          <button id="btnAddStep" class="btn-secondary-apple">+ Step</button>
+        </div>
+
+        <div class="editor-footer-actions">
+          <button id="btnSaveMacros" class="btn-primary-apple">Save</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- VIEW 3: NETWORK TAB -->
+    <div id="tab-network" class="app-tab-panel">
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Active TV</div>
+        <div class="input-with-button-row">
+          <input type="text" id="networkIpInput" class="apple-input" placeholder="192.168.1.50" autocomplete="off">
+          <button id="btnSaveNetworkIp" class="btn-primary-apple">Save</button>
+        </div>
+      </div>
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Network Scan</div>
+        <div class="scanner-action-row">
+          <button id="btnStartScan" class="btn-primary-apple">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <span id="scanBtnLabel">Start Scan</span>
+          </button>
+        </div>
+
+        <div id="sonarRadarContainer" class="sonar-scanner" style="display:none;">
+          <div class="sonar-ring"></div>
+          <div class="sonar-ring"></div>
+          <div class="sonar-ring"></div>
+          <div class="sonar-center-dot"></div>
+        </div>
+
+        <div id="discoveredDevicesList" class="discovered-devices-list">
+          <div class="empty-list-placeholder">No scan active</div>
+        </div>
+      </div>
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Interfaces</div>
+        <div id="networkInterfacesBox" class="meta-info-box">Loading interfaces...</div>
+      </div>
+
+    </div>
+
+    <!-- VIEW 4: DIAGNOSTICS & LIVE LOGS TAB -->
+    <div id="tab-diagnostics" class="app-tab-panel">
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Ports</div>
+        <div id="portsInspectorGrid" class="ports-grid">
+          <div class="port-tile" data-port="8001">
+            <div class="port-num">:8001</div>
+            <div class="port-name">REST API</div>
+            <div class="port-badge checking">Checking</div>
+          </div>
+          <div class="port-tile" data-port="8002">
+            <div class="port-num">:8002</div>
+            <div class="port-name">Secure WS</div>
+            <div class="port-badge checking">Checking</div>
+          </div>
+          <div class="port-tile" data-port="9197">
+            <div class="port-num">:9197</div>
+            <div class="port-name">UPnP SOAP</div>
+            <div class="port-badge checking">Checking</div>
+          </div>
+          <div class="port-tile" data-port="7676">
+            <div class="port-num">:7676</div>
+            <div class="port-name">MediaRenderer</div>
+            <div class="port-badge checking">Checking</div>
+          </div>
+        </div>
+
+        <button id="btnInspectPorts" class="btn-secondary-apple" style="width:100%;">
+          Inspect Ports
+        </button>
+      </div>
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Device Info</div>
+        <button id="btnFetchDeviceInfo" class="btn-secondary-apple" style="width:100%;">
+          Fetch Info
+        </button>
+        <pre id="deviceInfoBox" class="terminal-box" style="max-height: 140px;">No data loaded</pre>
+      </div>
+
+      <div class="glass-section-card">
+        <div class="terminal-header-row">
+          <div class="card-subtitle" style="margin-bottom:0;">Logs</div>
+          <div class="terminal-actions">
+            <select id="logCategoryFilter" class="apple-select" style="font-size: 0.78rem;">
+              <option value="ALL">All</option>
+              <option value="WS">WebSocket</option>
+              <option value="SOAP">UPnP SOAP</option>
+              <option value="MACRO">Macros</option>
+              <option value="SCAN">Scanner</option>
+            </select>
+            <button id="btnCopyLogs" class="btn-capsule" title="Copy logs">Copy</button>
+            <button id="btnClearLogs" class="btn-capsule danger" title="Clear logs">Clear</button>
+          </div>
+        </div>
+
+        <div id="liveLogTerminal" class="log-terminal"></div>
+      </div>
+
+    </div>
+
+    <!-- VIEW 5: SETTINGS TAB -->
+    <div id="tab-settings" class="app-tab-panel">
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Appearance</div>
+        <div class="theme-toggle-row">
+          <button id="btnThemeDark" class="theme-card-btn active" data-theme-val="dark">
+            <div class="theme-swatch dark"></div>
+            <span>Dark</span>
+          </button>
+          <button id="btnThemeLight" class="theme-card-btn" data-theme-val="light">
+            <div class="theme-swatch light"></div>
+            <span>Light</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Remote</div>
+
+        <div class="settings-option-item">
+          <div class="option-label">
+            <div class="opt-title">Key Repeat</div>
+          </div>
+          <select id="settingKeyRepeat" class="apple-select">
+            <option value="120">Fast (120ms)</option>
+            <option value="180" selected>Normal (180ms)</option>
+            <option value="260">Slow (260ms)</option>
+          </select>
+        </div>
+
+        <div class="settings-option-item">
+          <div class="option-label">
+            <div class="opt-title">Swipe Sensitivity</div>
+          </div>
+          <select id="settingSwipeSensitivity" class="apple-select">
+            <option value="20">High (20px)</option>
+            <option value="28" selected>Normal (28px)</option>
+            <option value="42">Low (42px)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="glass-section-card">
+        <div class="card-subtitle">Security</div>
+        <div class="settings-option-item">
+          <div class="option-label">
+            <div class="opt-title">TV Token</div>
+            <div id="currentTokenDisplay" class="opt-desc">Token: Loading...</div>
+          </div>
+          <button id="btnResetToken" class="btn-capsule danger">Reset</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- FLOATING IN-APP TAB NAVIGATION BAR -->
+    <nav class="floating-inapp-nav">
+      <button class="nav-tab-btn active" data-tab="tab-remote">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="2" width="10" height="20" rx="3"></rect>
+          <circle cx="12" cy="7" r="1"></circle>
+          <circle cx="12" cy="11" r="1"></circle>
+          <circle cx="12" cy="15" r="1"></circle>
+        </svg>
+        <span>Remote</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-macros">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        <span>Macros</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-network">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+          <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+          <line x1="12" y1="20" x2="12.01" y2="20"></line>
+        </svg>
+        <span>Network</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-diagnostics">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+        <span>Diagnostics</span>
+      </button>
+
+      <button class="nav-tab-btn" data-tab="tab-settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
