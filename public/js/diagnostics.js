@@ -114,12 +114,32 @@ export class DiagnosticsController {
       const arps = await arpRes.json();
 
       if (this.networkInterfacesBox) {
-        let html = ifaces.map((i) => `<div><strong>${i.name}:</strong> ${i.address} / ${i.netmask}</div>`).join('');
+        const fragment = document.createDocumentFragment();
+        ifaces.forEach((iface) => {
+          const row = document.createElement('div');
+          const label = document.createElement('strong');
+          label.textContent = `${iface.name}: `;
+          row.appendChild(label);
+          row.appendChild(document.createTextNode(`${iface.address} / ${iface.netmask}`));
+          fragment.appendChild(row);
+        });
         if (arps.length > 0) {
-          html += `<div style="margin-top:8px; border-top:1px solid rgba(255,255,255,0.08); padding-top:6px;"><strong>ARP Cache (${arps.length}):</strong></div>`;
-          html += arps.slice(0, 8).map((a) => `<div>${a.ip} &bull; ${a.mac}</div>`).join('');
+          const header = document.createElement('div');
+          header.style.marginTop = '8px';
+          header.style.borderTop = '1px solid var(--border-hairline)';
+          header.style.paddingTop = '6px';
+          const strong = document.createElement('strong');
+          strong.textContent = `ARP Cache (${arps.length}):`;
+          header.appendChild(strong);
+          fragment.appendChild(header);
+
+          arps.slice(0, 8).forEach((entry) => {
+            const row = document.createElement('div');
+            row.textContent = `${entry.ip} • ${entry.mac}`;
+            fragment.appendChild(row);
+          });
         }
-        this.networkInterfacesBox.innerHTML = html;
+        this.networkInterfacesBox.replaceChildren(fragment);
       }
     } catch (err) {
       if (this.networkInterfacesBox) {
@@ -135,7 +155,7 @@ export class DiagnosticsController {
     if (isFromStartupModal && this.startupScanResults) {
       this.startupScanResults.style.display = 'block';
       if (this.startupScanList) {
-        this.startupScanList.innerHTML = '<div class="empty-list-placeholder">Scanning...</div>';
+        this.startupScanList.replaceChildren(this.createEmptyPlaceholder('Scanning...'));
       }
     }
 
@@ -160,68 +180,95 @@ export class DiagnosticsController {
     }
   }
 
+  createEmptyPlaceholder(text) {
+    const el = document.createElement('div');
+    el.className = 'empty-list-placeholder';
+    el.textContent = text;
+    return el;
+  }
+
+  createDeviceCard(dev, { subtitle, compact = false, onSelect }) {
+    const card = document.createElement('div');
+    card.className = 'discovered-item-card';
+    if (compact) card.style.padding = '6px 10px';
+
+    const info = document.createElement('div');
+    info.className = 'discovered-item-info';
+
+    const ipSpan = document.createElement('span');
+    ipSpan.className = 'discovered-ip';
+    if (compact) ipSpan.style.fontSize = '0.8rem';
+    ipSpan.textContent = dev.ip;
+
+    const hostSpan = document.createElement('span');
+    hostSpan.className = 'discovered-host';
+    hostSpan.textContent = subtitle;
+
+    info.append(ipSpan, hostSpan);
+
+    const btn = document.createElement('button');
+    btn.className = 'btn-capsule';
+    btn.style.color = 'var(--accent)';
+    if (compact) btn.style.padding = '4px 8px';
+    btn.textContent = 'Select';
+    btn.addEventListener('click', onSelect);
+
+    card.append(info, btn);
+    return card;
+  }
+
   renderDiscoveredDevices(devices) {
     if (!this.discoveredDevicesList) return;
-    this.discoveredDevicesList.innerHTML = '';
 
     if (devices.length === 0) {
-      this.discoveredDevicesList.innerHTML = '<div class="empty-list-placeholder">No responding Samsung TVs found in subnet</div>';
+      this.discoveredDevicesList.replaceChildren(
+        this.createEmptyPlaceholder('No responding Samsung TVs found in subnet')
+      );
       return;
     }
 
+    const fragment = document.createDocumentFragment();
     devices.forEach((dev) => {
       const openPorts = dev.ports && typeof dev.ports === 'object'
         ? Object.entries(dev.ports).filter(([, isOpen]) => Boolean(isOpen)).map(([port]) => port)
         : [];
-      const card = document.createElement('div');
-      card.className = 'discovered-item-card';
-      card.innerHTML = `
-        <div class="discovered-item-info">
-          <span class="discovered-ip">${dev.ip}</span>
-          <span class="discovered-host">${dev.name || 'Samsung Smart TV'} ${openPorts.length > 0 ? `(Ports: ${openPorts.join(', ')})` : ''}</span>
-        </div>
-        <button class="btn-capsule" style="color:var(--accent);">Select</button>
-      `;
+      const subtitle = `${dev.name || 'Samsung Smart TV'}${openPorts.length > 0 ? ` (Ports: ${openPorts.join(', ')})` : ''}`;
 
-      card.querySelector('button').addEventListener('click', () => {
-        this.app.setTargetIp(dev.ip);
-        if (this.networkIpInput) this.networkIpInput.value = dev.ip;
-      });
-
-      this.discoveredDevicesList.appendChild(card);
+      fragment.appendChild(this.createDeviceCard(dev, {
+        subtitle,
+        onSelect: () => {
+          this.app.setTargetIp(dev.ip);
+          if (this.networkIpInput) this.networkIpInput.value = dev.ip;
+        }
+      }));
     });
+    this.discoveredDevicesList.replaceChildren(fragment);
   }
 
   renderStartupModalDevices(devices) {
     if (!this.startupScanList) return;
-    this.startupScanList.innerHTML = '';
 
     if (devices.length === 0) {
-      this.startupScanList.innerHTML = '<div class="empty-list-placeholder">No TV found. Please enter IP manually.</div>';
+      this.startupScanList.replaceChildren(
+        this.createEmptyPlaceholder('No TV found. Please enter IP manually.')
+      );
       return;
     }
 
+    const fragment = document.createDocumentFragment();
     devices.forEach((dev) => {
-      const row = document.createElement('div');
-      row.className = 'discovered-item-card';
-      row.style.padding = '6px 10px';
-      row.innerHTML = `
-        <div class="discovered-item-info">
-          <span class="discovered-ip" style="font-size:0.8rem;">${dev.ip}</span>
-          <span class="discovered-host">${dev.name || 'Samsung TV'}</span>
-        </div>
-        <button class="btn-capsule" style="color:var(--accent); padding:4px 8px;">Select</button>
-      `;
-
-      row.querySelector('button').addEventListener('click', () => {
-        const startupInput = document.getElementById('startupIpInput');
-        if (startupInput) startupInput.value = dev.ip;
-        this.app.setTargetIp(dev.ip);
-        this.app.closeStartupModal();
-      });
-
-      this.startupScanList.appendChild(row);
+      fragment.appendChild(this.createDeviceCard(dev, {
+        subtitle: dev.name || 'Samsung TV',
+        compact: true,
+        onSelect: () => {
+          const startupInput = document.getElementById('startupIpInput');
+          if (startupInput) startupInput.value = dev.ip;
+          this.app.setTargetIp(dev.ip);
+          this.app.closeStartupModal();
+        }
+      }));
     });
+    this.startupScanList.replaceChildren(fragment);
   }
 
   async inspectPorts() {
@@ -317,13 +364,14 @@ export class DiagnosticsController {
       return l.category === this.logFilter;
     });
 
-    this.logTerminal.innerHTML = '';
+    const fragment = document.createDocumentFragment();
     filtered.slice(0, 80).forEach((l) => {
       const row = document.createElement('div');
       const catClass = (l.category || '').toLowerCase();
       row.className = `log-entry ${catClass} ${l.level || ''}`;
       row.textContent = `[${l.timeFormatted || new Date().toLocaleTimeString()}] [${l.category || 'LOG'}] ${l.message}`;
-      this.logTerminal.appendChild(row);
+      fragment.appendChild(row);
     });
+    this.logTerminal.replaceChildren(fragment);
   }
 }

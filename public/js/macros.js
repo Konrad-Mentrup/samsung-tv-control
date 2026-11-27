@@ -112,34 +112,41 @@ export class MacroController {
 
   renderMacrosGrid() {
     if (!this.macrosGrid) return;
-    this.macrosGrid.innerHTML = '';
 
+    const fragment = document.createDocumentFragment();
     this.macros.forEach((macro) => {
       const tile = document.createElement('div');
       tile.className = 'macro-card-tile';
-      tile.innerHTML = `
-        <div class="macro-tile-title">${macro.name}</div>
-        <div class="macro-tile-desc">${macro.description || `${macro.steps.length} steps`}</div>
-      `;
 
+      const title = document.createElement('div');
+      title.className = 'macro-tile-title';
+      title.textContent = macro.name;
+
+      const desc = document.createElement('div');
+      desc.className = 'macro-tile-desc';
+      desc.textContent = macro.description || `${macro.steps.length} steps`;
+
+      tile.append(title, desc);
       tile.addEventListener('click', () => {
         this.startMacro(macro);
       });
 
-      this.macrosGrid.appendChild(tile);
+      fragment.appendChild(tile);
     });
+    this.macrosGrid.replaceChildren(fragment);
   }
 
   renderEditorDropdown() {
     if (!this.editorSelect) return;
-    this.editorSelect.innerHTML = '';
 
+    const fragment = document.createDocumentFragment();
     this.macros.forEach((m) => {
       const opt = document.createElement('option');
       opt.value = m.id;
       opt.textContent = m.name;
-      this.editorSelect.appendChild(opt);
+      fragment.appendChild(opt);
     });
+    this.editorSelect.replaceChildren(fragment);
 
     if (this.currentMacro) {
       this.editorSelect.value = this.currentMacro.id;
@@ -148,13 +155,16 @@ export class MacroController {
 
   renderEditorSteps() {
     if (!this.editorStepsList || !this.currentMacro) return;
-    this.editorStepsList.innerHTML = '';
 
     if (!this.currentMacro.steps || this.currentMacro.steps.length === 0) {
-      this.editorStepsList.innerHTML = '<div class="empty-list-placeholder">No steps in macro</div>';
+      const empty = document.createElement('div');
+      empty.className = 'empty-list-placeholder';
+      empty.textContent = 'No steps in macro';
+      this.editorStepsList.replaceChildren(empty);
       return;
     }
 
+    const fragment = document.createDocumentFragment();
     this.currentMacro.steps.forEach((step, idx) => {
       const item = document.createElement('div');
       item.className = 'macro-step-item';
@@ -165,19 +175,24 @@ export class MacroController {
       else if (step.type === 'volume') desc = `Volume: ${step.volume}%`;
       else if (step.type === 'mute') desc = `Mute: ${step.mute ? 'On' : 'Off'}`;
 
-      item.innerHTML = `
-        <span>#${idx + 1} [${step.type}] ${desc}</span>
-        <button class="btn-step-delete" title="Remove step" data-step-index="${idx}">✕</button>
-      `;
+      const label = document.createElement('span');
+      label.textContent = `#${idx + 1} [${step.type}] ${desc}`;
 
-      item.querySelector('.btn-step-delete').addEventListener('click', (e) => {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-step-delete';
+      delBtn.title = 'Remove step';
+      delBtn.dataset.stepIndex = String(idx);
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.currentMacro.steps.splice(idx, 1);
         this.renderEditorSteps();
       });
 
-      this.editorStepsList.appendChild(item);
+      item.append(label, delBtn);
+      fragment.appendChild(item);
     });
+    this.editorStepsList.replaceChildren(fragment);
   }
 
   addStepFromForm() {

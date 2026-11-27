@@ -1,7 +1,6 @@
 import express from 'express';
 import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
-import cors from 'cors';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -37,7 +36,6 @@ process.on('unhandledRejection', (reason) => {
   logger.error('SYSTEM', `Unhandled rejection prevented crash: ${reason}`);
 });
 
-app.use(cors());
 app.use(express.json());
 app.use(express.static(path.resolve(__dirname, 'public')));
 
@@ -58,7 +56,7 @@ logger.on('new-log', (entry) => broadcast('log', entry));
 logger.on('cleared', () => broadcast('logs-cleared', {}));
 
 samsungRemote.on('status', (data) => broadcast('remote-status', data));
-samsungRemote.on('token', (token) => broadcast('remote-token', { token }));
+samsungRemote.on('token', (token) => broadcast('remote-token', { hasToken: Boolean(token) }));
 samsungRemote.on('error', (err) => {
   logger.error('WS', `Samsung TV connection notice: ${err.message}`);
 });
@@ -111,18 +109,27 @@ async function saveConfig(cfg) {
   await fs.writeFile(CONFIG_PATH, JSON.stringify(cfg, null, 2), 'utf-8');
 }
 
+function sanitizeConfigForClient(cfg) {
+  const { wsToken, ...safeConfig } = cfg || {};
+  return {
+    ...safeConfig,
+    hasToken: Boolean(wsToken && String(wsToken).trim() !== '')
+  };
+}
+
 // --- REST API ROUTES ---
 
 // 1. CONFIG & STATUS
 app.get('/api/config', async (req, res) => {
   const cfg = await loadConfig();
-  res.json(cfg);
+  res.json(sanitizeConfigForClient(cfg));
 });
 
 app.post('/api/config', async (req, res) => {
   try {
     const current = await loadConfig();
-    const updated = { ...current, ...req.body };
+    const { hasToken: _ignoredHasToken, ...incoming } = req.body || {};
+    const updated = { ...current, ...incoming };
     if (updated.tvIp) {
       updated.tvIp = sanitizeIp(updated.tvIp);
     }
@@ -137,7 +144,7 @@ app.post('/api/config', async (req, res) => {
     }
 
     logger.info('SYSTEM', `Configuration updated: IP=${updated.tvIp}, Port=${updated.wsPort}`);
-    res.json({ success: true, config: updated });
+    res.json({ success: true, config: sanitizeConfigForClient(updated) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

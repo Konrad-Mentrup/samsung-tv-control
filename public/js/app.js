@@ -9,7 +9,7 @@ class SamsungApp {
     this.config = {
       tvIp: '',
       wsPort: 8002,
-      wsToken: '',
+      hasToken: false,
       upnpPort: 9197
     };
 
@@ -211,13 +211,14 @@ class SamsungApp {
       this.btnResetToken.addEventListener('click', async () => {
         if (!confirm('Delete the saved TV token?')) return;
         try {
-          await fetch('/api/config', {
+          const res = await fetch('/api/config', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ wsToken: '' })
           });
-          this.config.wsToken = '';
-          this.updateTokenDisplay('');
+          if (!res.ok) throw new Error('Failed to reset token');
+          this.config.hasToken = false;
+          this.updateTokenDisplay(false);
           this.showNotification('Token reset. Please confirm again on the TV.', 'info');
         } catch (err) {
           this.showNotification(`Error: ${err.message}`, 'error');
@@ -234,9 +235,9 @@ class SamsungApp {
     return parseInt(localStorage.getItem('tv-swipe-sensitivity') || '28', 10);
   }
 
-  updateTokenDisplay(token) {
+  updateTokenDisplay(hasToken) {
     if (this.currentTokenDisplay) {
-      this.currentTokenDisplay.textContent = token ? `Token: ${token}` : 'No token saved';
+      this.currentTokenDisplay.textContent = hasToken ? 'Token set: Yes' : 'Token set: No';
     }
   }
 
@@ -250,7 +251,7 @@ class SamsungApp {
       const res = await fetch('/api/config');
       this.config = await res.json();
       this.updateIpDisplay(this.config.tvIp);
-      this.updateTokenDisplay(this.config.wsToken);
+      this.updateTokenDisplay(Boolean(this.config.hasToken));
 
       // Populate input fields
       const netInput = document.getElementById('networkIpInput');
@@ -286,6 +287,7 @@ class SamsungApp {
       if (res.ok) {
         this.config = data.config || { ...this.config, tvIp: cleanIp };
         this.updateIpDisplay(cleanIp);
+        this.updateTokenDisplay(Boolean(this.config.hasToken));
         this.showNotification(`TV connected: ${cleanIp}`, 'success');
 
         // Connect remote WS
@@ -393,8 +395,11 @@ class SamsungApp {
         break;
 
       case 'remote-token':
-        this.updateTokenDisplay(payload.token);
-        this.showNotification(`Token saved: ${payload.token}`, 'success');
+        this.config.hasToken = Boolean(payload?.hasToken ?? payload?.token);
+        this.updateTokenDisplay(this.config.hasToken);
+        if (this.config.hasToken) {
+          this.showNotification('TV pairing token saved', 'success');
+        }
         break;
 
       case 'macro-state':

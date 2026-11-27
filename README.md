@@ -55,6 +55,10 @@ Reports and contributions for other Samsung TV models are welcome.
 
 This tool has no built-in authentication. Run it only on your local home network and never expose it directly to the internet.
 
+- **Network binding (`0.0.0.0`)**: The server listens on `0.0.0.0` so you can also open the remote UI from mobile devices on your LAN.
+- **LAN probing endpoints (`/api/probe`, `/api/diag/*`)**: These endpoints accept arbitrary target IPs and ports on the local network; anyone already on your LAN could probe those hosts directly (this can be restricted to private IP ranges in the future if needed).
+- **Self-signed TV TLS (`rejectUnauthorized: false`)**: The Samsung TV WebSocket client disables TLS certificate verification on port `8002` because Samsung TVs use self-signed certificates.
+
 ## Built with AI assistance
 
 This project was created with AI assistance and verified against real hardware.

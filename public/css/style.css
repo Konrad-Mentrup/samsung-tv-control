@@ -17,6 +17,7 @@
 
 :root,
 [data-theme="dark"] {
+  color-scheme: dark;
   --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -63,6 +64,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   /* Palette: Light Mode */
   --system-bg: #f2f2f7;
   --surface-card: #ffffff;
@@ -526,7 +528,7 @@ body.modal-scroll-locked {
 }
 
 /* --------------------------------------------------------------------------
-   5. MAKROS VIEW (TAB 2)
+   5. MACROS VIEW (TAB 2)
    -------------------------------------------------------------------------- */
 .scene-hero-card {
   background: var(--surface-card);
@@ -738,6 +740,8 @@ body.modal-scroll-locked {
 .macro-steps-list {
   max-height: 220px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-hover) transparent;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -797,7 +801,7 @@ body.modal-scroll-locked {
 }
 
 /* --------------------------------------------------------------------------
-   6. NETZWERK VIEW (TAB 3)
+   6. NETWORK VIEW (TAB 3)
    -------------------------------------------------------------------------- */
 .input-with-button-row {
   display: flex;
@@ -925,7 +929,7 @@ body.modal-scroll-locked {
 }
 
 /* --------------------------------------------------------------------------
-   7. DIAGNOSE VIEW (TAB 4)
+   7. DIAGNOSTICS VIEW (TAB 4)
    -------------------------------------------------------------------------- */
 .ports-grid {
   display: grid;
@@ -1009,6 +1013,8 @@ body.modal-scroll-locked {
 .log-terminal {
   height: 224px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-hover) transparent;
   border-radius: var(--radius-control);
   background: var(--surface-inset);
   border: 1px solid var(--border-hairline);
@@ -1034,7 +1040,7 @@ body.modal-scroll-locked {
 .log-entry.macro { color: var(--system-green); }
 
 /* --------------------------------------------------------------------------
-   8. EINSTELLUNGEN VIEW (TAB 5)
+   8. SETTINGS VIEW (TAB 5)
    -------------------------------------------------------------------------- */
 .theme-toggle-row {
   display: grid;

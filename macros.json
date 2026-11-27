@@ -1,7 +1,7 @@
 [
   {
     "id": "setup-wizard-skip-2019",
-    "name": "⚡ Skip Setup Wizard (Samsung 2019 QLED)",
+    "name": "Skip Setup Wizard (Samsung 2019 QLED)",
     "description": "Bypasses the initial setup wizard after power reset (Language, Terms, SmartThings, Channels, Account)",
     "steps": [
       { "type": "wait", "ms": 1000, "description": "Initial settle delay" },
@@ -28,7 +28,7 @@
   },
   {
     "id": "switch-hdmi1",
-    "name": "📺 Direct Switch to HDMI 1",
+    "name": "Direct Switch to HDMI 1",
     "description": "Sends Source and HDMI 1 command",
     "steps": [
       { "type": "key", "key": "KEY_SOURCE", "description": "Open Source Menu" },
@@ -40,7 +40,7 @@
   },
   {
     "id": "switch-hdmi2",
-    "name": "🎮 Direct Switch to HDMI 2",
+    "name": "Direct Switch to HDMI 2",
     "description": "Sends Source and HDMI 2 command",
     "steps": [
       { "type": "key", "key": "KEY_SOURCE", "description": "Open Source Menu" },
@@ -52,7 +52,7 @@
   },
   {
     "id": "quick-dismiss-dialog",
-    "name": "❌ Dismiss On-Screen Prompt / Dialog",
+    "name": "Dismiss On-Screen Prompt / Dialog",
     "description": "Quickly sends Return and Exit twice to clear overlay popups",
     "steps": [
       { "type": "key", "key": "KEY_RETURN", "description": "Press Return" },
